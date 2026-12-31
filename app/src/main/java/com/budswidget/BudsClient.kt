@@ -1,0 +1,190 @@
+package com.budswidget
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+
+/** Conexión corta a los Buds: conecta, lee batería y modo, opcionalmente cambia el modo y cierra. */
+object BudsClient {
+    private val lock = Any()
+
+    private class State {
+        var l = -1
+        var r = -1
+        var c = -1
+        var mode = -1
+        var gotStatus = false
+        var gotExt = false
+        var ncSeen = false
+        var ncAck = false
+    }
+
+    private fun u(b: Byte): Int = b.toInt() and 0xFF
+
+    private fun hex(b: ByteArray): String = b.joinToString(" ") { "%02X".format(it) }
+
+    /** Devuelve "" si todo fue bien o un mensaje de error corto. */
+    fun run(ctx: Context, want: Int?): String {
+        synchronized(lock) {
+            val log = StringBuilder()
+            val st = State()
+            var err: String
+            try {
+                err = session(ctx, want, log, st)
+            } catch (e: Exception) {
+                log.append("EXC ").append(e.toString()).append('\n')
+                err = "Error de conexión"
+            }
+            val p = Store.prefs(ctx).edit()
+            if (st.gotStatus) {
+                p.putInt("l", st.l).putInt("r", st.r).putInt("c", st.c)
+                p.putLong("ts", System.currentTimeMillis())
+            }
+            if (st.mode >= 0) p.putInt("mode", st.mode)
+            p.putString("msg", err)
+            p.putString("log", log.toString().takeLast(6000))
+            p.apply()
+            return err
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun session(ctx: Context, want: Int?, log: StringBuilder, st: State): String {
+        if (ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            return "Abre la app y da permiso"
+        }
+        val adapter = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        if (adapter == null || !adapter.isEnabled) return "Bluetooth apagado"
+        val dev = pickDevice(ctx, adapter) ?: return "No hay Buds emparejados"
+        log.append("device ").append(dev.name).append(' ').append(dev.address).append('\n')
+        adapter.cancelDiscovery()
+
+        val socket = openSocket(dev, log) ?: return "Sin conexión con los Buds"
+        try {
+            val input = socket.inputStream
+            val output = socket.outputStream
+            val parser = Protocol.Parser()
+            val buf = ByteArray(1024)
+
+            fun send(id: Int, payload: ByteArray) {
+                val pkt = Protocol.encode(id, payload)
+                output.write(pkt)
+                output.flush()
+                log.append("TX ").append(hex(pkt)).append('\n')
+            }
+
+            fun pump(ms: Long, done: () -> Boolean) {
+                val end = System.currentTimeMillis() + ms
+                while (System.currentTimeMillis() < end && !done()) {
+                    val n = input.available()
+                    if (n > 0) {
+                        val r = input.read(buf, 0, minOf(n, buf.size))
+                        if (r < 0) break
+                        for (m in parser.feed(buf, r)) {
+                            val p = m.payload
+                            log.append("RX id=").append(m.id).append(' ').append(hex(p)).append('\n')
+                            when (m.id) {
+                                Protocol.ID_EXT_STATUS -> {
+                                    if (p.size >= 13) {
+                                        st.l = u(p[2])
+                                        st.r = u(p[3])
+                                        st.c = u(p[7])
+                                        st.mode = u(p[12])
+                                        st.gotStatus = true
+                                        st.gotExt = true
+                                    }
+                                }
+                                Protocol.ID_STATUS -> {
+                                    if (p.size >= 7 && !st.gotExt) {
+                                        st.l = u(p[1])
+                                        st.r = u(p[2])
+                                        st.c = u(p[6])
+                                        st.gotStatus = true
+                                    }
+                                }
+                                Protocol.ID_NC_UPDATE -> {
+                                    if (p.isNotEmpty()) {
+                                        st.mode = u(p[0])
+                                        st.ncSeen = true
+                                    }
+                                }
+                                Protocol.ID_NC -> st.ncAck = true
+                            }
+                        }
+                    } else {
+                        Thread.sleep(40)
+                    }
+                }
+            }
+
+            // Los Buds suelen enviar su estado al conectar; si no, lo provocamos con MANAGER_INFO.
+            pump(1800) { st.gotExt }
+            send(Protocol.ID_MANAGER_INFO, byteArrayOf(1, 1, Build.VERSION.SDK_INT.toByte()))
+            if (!st.gotExt) pump(2500) { st.gotExt }
+
+            if (want != null) {
+                st.gotExt = false
+                st.ncSeen = false
+                st.ncAck = false
+                send(Protocol.ID_NC, byteArrayOf(want.toByte()))
+                pump(2500) { st.ncSeen || st.gotExt || st.ncAck }
+                if (st.ncAck && !st.ncSeen && !st.gotExt) st.mode = want
+                if (!st.ncSeen && !st.gotExt && !st.ncAck) return "Sin confirmación del cambio"
+                if (st.mode != want) return "Los Buds no aceptaron el cambio"
+            } else if (!st.gotStatus) {
+                return "Los Buds no enviaron estado"
+            }
+            return ""
+        } finally {
+            try {
+                socket.close()
+            } catch (e: Exception) {
+                // nada que hacer
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun pickDevice(ctx: Context, a: BluetoothAdapter): BluetoothDevice? {
+        val bonded: List<BluetoothDevice> = a.bondedDevices?.toList() ?: return null
+        val saved = Store.prefs(ctx).getString("addr", null)
+        if (saved != null) {
+            val d = bonded.firstOrNull { it.address == saved }
+            if (d != null) return d
+        }
+        val byName = bonded.firstOrNull { (it.name ?: "").replace(" ", "").contains("Buds3Pro", true) }
+        if (byName != null) return byName
+        return bonded.firstOrNull { d -> d.uuids?.any { it.uuid == Protocol.SPP_UUID } == true }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun openSocket(dev: BluetoothDevice, log: StringBuilder): BluetoothSocket? {
+        val s = dev.createRfcommSocketToServiceRecord(Protocol.SPP_UUID)
+        var failure: Exception? = null
+        val t = Thread {
+            try {
+                s.connect()
+            } catch (e: Exception) {
+                failure = e
+            }
+        }
+        t.start()
+        t.join(6000)
+        if (s.isConnected) return s
+        val f = failure
+        if (f != null) log.append("connect error: ").append(f.toString()).append('\n')
+        else log.append("connect timeout\n")
+        try {
+            s.close()
+        } catch (e: Exception) {
+            // nada que hacer
+        }
+        return null
+    }
+}

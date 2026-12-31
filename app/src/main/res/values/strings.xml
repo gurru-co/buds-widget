@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Buds3 Pro Widget</string>
+    <string name="widget_desc">Ruido y batería de los Galaxy Buds3 Pro</string>
+</resources>
