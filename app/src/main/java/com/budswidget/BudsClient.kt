@@ -28,6 +28,7 @@ object BudsClient {
         var ncAck = false
         var ackValue = -1
         var needVerify = false
+        var placement = -1
     }
 
     private fun u(b: Byte): Int = b.toInt() and 0xFF
@@ -145,6 +146,7 @@ object BudsClient {
                                         st.r = u(p[3])
                                         st.c = u(p[7])
                                         st.mode = u(p[12])
+                                        st.placement = u(p[6])
                                         st.gotStatus = true
                                         st.gotExt = true
                                     }
@@ -184,6 +186,15 @@ object BudsClient {
             if (!st.gotExt) pump(2500) { st.gotExt }
 
             if (want != null) {
+                if (st.placement >= 0) {
+                    // Nibble alto = izquierdo, bajo = derecho. 3 = en la caja, 4 = caja cerrada.
+                    val pl = st.placement shr 4
+                    val pr = st.placement and 0x0F
+                    log.append("colocación L=").append(pl).append(" R=").append(pr).append('\n')
+                    if ((pl == 3 || pl == 4) && (pr == 3 || pr == 4)) {
+                        return "Buds en la caja"
+                    }
+                }
                 st.gotExt = false
                 st.ncSeen = false
                 st.ncAck = false

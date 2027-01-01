@@ -33,7 +33,7 @@ class MainActivity : Activity() {
 
         val help = TextView(this)
         help.text = "1) Da permiso de Bluetooth.\n" +
-            "2) Prueba que lee los Buds (con los Buds puestos o con la caja abierta y conectados al móvil).\n" +
+            "2) Prueba que lee los Buds. Para CAMBIAR el modo de ruido tienen que estar puestos (fuera de la caja).\n" +
             "3) Añade el widget desde la pantalla de inicio: mantén pulsado > Widgets > Buds3 Pro Widget."
         help.setPadding(0, pad / 2, 0, pad / 2)
         root.addView(help)
