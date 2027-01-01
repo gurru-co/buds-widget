@@ -20,7 +20,7 @@ object Protocol {
     const val ID_NC_UPDATE = 119
     const val ID_NC = 120
     const val ID_MANAGER_INFO = 136
-    const val ID_ACK = 194
+    const val ID_ACK = 66
 
     const val MODE_OFF = 0
     const val MODE_ANC = 1

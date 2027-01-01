@@ -27,6 +27,7 @@ object BudsClient {
         var ncSeen = false
         var ncAck = false
         var ackValue = -1
+        var needVerify = false
     }
 
     private fun u(b: Byte): Int = b.toInt() and 0xFF
@@ -44,6 +45,29 @@ object BudsClient {
             } catch (e: Exception) {
                 log.append("EXC ").append(e.toString()).append('\n')
                 err = "Error de conexión"
+            }
+            if (err.isEmpty() && st.needVerify && want != null) {
+                // Reconectamos y leemos el estado real para confirmar el cambio.
+                log.append("-- verificando --\n")
+                Thread.sleep(400)
+                val st2 = State()
+                var e2: String
+                try {
+                    e2 = session(ctx, null, log, st2)
+                } catch (e: Exception) {
+                    log.append("EXC ").append(e.toString()).append('\n')
+                    e2 = "No pude verificar el cambio"
+                }
+                if (st2.gotStatus) {
+                    st.l = st2.l
+                    st.r = st2.r
+                    st.c = st2.c
+                    st.mode = st2.mode
+                    st.gotStatus = true
+                }
+                err = if (e2.isNotEmpty()) "No pude verificar el cambio"
+                else if (st2.mode == want) ""
+                else "Los Buds no aceptaron el cambio"
             }
             val p = Store.prefs(ctx).edit()
             if (st.gotStatus) {
@@ -80,7 +104,8 @@ object BudsClient {
                 log.append("probando ").append(d.name).append(' ').append(d.address)
                     .append(" intento ").append(attempt + 1).append('\n')
                 val timeout = if (live.size > 1) 3000L else if (attempt == 0) 5000L else 3000L
-                val s = openSocket(d, log, timeout, attempt == 1)
+                // Primero la conexión "insegura" (es la que ha funcionado con los Buds3 Pro).
+                val s = openSocket(d, log, timeout, attempt == 0)
                 if (s != null) {
                     found = s
                     Store.prefs(ctx).edit().putString("good", d.address).apply()
@@ -164,12 +189,15 @@ object BudsClient {
                 st.ncAck = false
                 send(Protocol.ID_NC, byteArrayOf(want.toByte()))
                 pump(2500) { st.ncSeen || st.gotExt || st.ncAck }
+                if (!st.ncSeen && !st.gotExt && !st.ncAck) return "Sin confirmación del cambio"
                 if (st.ncAck && !st.ncSeen && !st.gotExt) {
                     log.append("ack valor=").append(st.ackValue).append('\n')
-                    st.mode = want
+                    // No sabemos seguro qué significa el valor del ack en los Buds3 Pro:
+                    // si no coincide con lo pedido, lo comprobamos reconectando.
+                    if (st.ackValue == want) st.mode = want else st.needVerify = true
+                } else if (st.mode != want) {
+                    return "Los Buds no aceptaron el cambio"
                 }
-                if (!st.ncSeen && !st.gotExt && !st.ncAck) return "Sin confirmación del cambio"
-                if (st.mode != want) return "Los Buds no aceptaron el cambio"
             } else if (!st.gotStatus) {
                 return "Los Buds no enviaron estado"
             }
