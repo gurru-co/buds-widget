@@ -18,6 +18,7 @@ import android.widget.Toast
 
 class MainActivity : Activity() {
     private lateinit var info: TextView
+    private lateinit var themeButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,6 +42,9 @@ class MainActivity : Activity() {
 
         root.addView(button("1. Dar permiso de Bluetooth") { askPermission() })
         root.addView(button("Elegir auriculares (opcional)") { pickDevice() })
+        themeButton = button("") { pickTheme() }
+        root.addView(themeButton)
+        refreshThemeLabel()
         root.addView(button("2. Probar: leer batería y modo") { test(null) })
         root.addView(button("Probar: Aislamiento") { test(Protocol.MODE_ANC) })
         root.addView(button("Probar: Apagado") { test(Protocol.MODE_OFF) })
@@ -103,6 +107,25 @@ class MainActivity : Activity() {
                 e.apply()
                 showInfo()
             }
+            .show()
+    }
+
+    private fun refreshThemeLabel() {
+        themeButton.text = "Tema del widget: " + Theme.label(Store.theme(this))
+    }
+
+    private fun pickTheme() {
+        val options = intArrayOf(Theme.SYSTEM, Theme.LIGHT, Theme.DARK)
+        val names = options.map { Theme.label(it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Tema del widget")
+            .setSingleChoiceItems(names, options.indexOf(Store.theme(this))) { dialog, i ->
+                Store.setTheme(this, options[i])
+                Render.redrawAll(applicationContext)
+                refreshThemeLabel()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancelar", null)
             .show()
     }
 

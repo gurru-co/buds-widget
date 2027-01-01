@@ -61,7 +61,7 @@
         android:layout_height="wrap_content"
         android:id="@+id/mode_text"
         android:text="—"
-        android:textColor="#FF8FA8FF"
+        android:textColor="@color/w_acc_anc"
         android:textSize="10sp"
         android:maxLines="1"
         android:ellipsize="end"

@@ -9,15 +9,15 @@ import android.graphics.RectF
 object Gfx {
     private const val SIZE = 128
 
-    /** Verde normal, ámbar bajo, rojo crítico, gris si no hay dato. */
+    /** Verde normal, ámbar bajo, rojo crítico, gris si no hay dato. Se leen bien en claro y en oscuro. */
     fun levelColor(pct: Int): Int = when {
         pct < 0 -> 0xFF8E93A6.toInt()
-        pct <= 10 -> 0xFFFF5C5C.toInt()
-        pct <= 25 -> 0xFFFFB84D.toInt()
-        else -> 0xFF3DDC97.toInt()
+        pct <= 10 -> 0xFFEF4B5B.toInt()
+        pct <= 25 -> 0xFFF0A020.toInt()
+        else -> 0xFF2BBE7F.toInt()
     }
 
-    /** Anillo de batería: pista tenue y arco de color con el porcentaje. pct < 0 = sin dato. */
+    /** Anillo de batería: pista gris tenue y arco de color con el porcentaje. pct < 0 = sin dato. */
     fun ring(pct: Int): Bitmap {
         val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -29,7 +29,7 @@ object Gfx {
             strokeWidth = stroke
             strokeCap = Paint.Cap.ROUND
         }
-        paint.color = 0x33FFFFFF
+        paint.color = 0x478A90A0
         canvas.drawArc(box, 0f, 360f, false, paint)
         if (pct in 1..100) {
             paint.color = levelColor(pct)

@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:id="@+id/title"
             android:text="Buds3 Pro"
-            android:textColor="#FFFFFFFF"
+            android:textColor="@color/w_text"
             android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end"
@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:id="@+id/mode_text"
             android:text="Cancelación"
-            android:textColor="#FF8FA8FF"
+            android:textColor="@color/w_acc_anc"
             android:textSize="10sp"
             android:maxLines="1"
             android:ellipsize="end"
@@ -61,7 +61,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/pct_l"
                 android:text="92%"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/w_text"
                 android:textSize="9sp"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -72,8 +72,9 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:id="@+id/lbl_l"
             android:text="Izq."
-            android:textColor="#FF9A9FB0"
+            android:textColor="@color/w_muted"
             android:textSize="8.5sp"
             android:maxLines="1"
             android:ellipsize="end"
@@ -99,7 +100,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/pct_r"
                 android:text="90%"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/w_text"
                 android:textSize="9sp"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -110,8 +111,9 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:id="@+id/lbl_r"
             android:text="Der."
-            android:textColor="#FF9A9FB0"
+            android:textColor="@color/w_muted"
             android:textSize="8.5sp"
             android:maxLines="1"
             android:ellipsize="end"
@@ -137,7 +139,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/pct_c"
                 android:text="64%"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/w_text"
                 android:textSize="9sp"
                 android:maxLines="1"
                 android:ellipsize="end"
@@ -148,8 +150,9 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:id="@+id/lbl_c"
             android:text="Estuche"
-            android:textColor="#FF9A9FB0"
+            android:textColor="@color/w_muted"
             android:textSize="8.5sp"
             android:maxLines="1"
             android:ellipsize="end"
@@ -183,7 +186,8 @@
             android:layout_height="20dp"
             android:id="@+id/mi_off"
             android:src="@drawable/ic_mode_off"
-            android:layout_gravity="center" />
+            android:layout_gravity="center"
+            android:tint="@color/w_text" />
     </FrameLayout>
     <FrameLayout
         android:id="@+id/m_amb"
@@ -197,6 +201,7 @@
             android:layout_height="20dp"
             android:id="@+id/mi_amb"
             android:src="@drawable/ic_mode_amb"
-            android:layout_gravity="center" />
+            android:layout_gravity="center"
+            android:tint="@color/w_text" />
     </FrameLayout>
 </LinearLayout>

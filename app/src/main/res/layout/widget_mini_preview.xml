@@ -40,7 +40,8 @@
                 android:layout_height="22dp"
                 android:id="@+id/mi_off"
                 android:src="@drawable/ic_mode_off"
-                android:layout_gravity="center" />
+                android:layout_gravity="center"
+                android:tint="@color/w_text" />
         </FrameLayout>
         <FrameLayout
             android:id="@+id/m_amb"
@@ -54,7 +55,8 @@
                 android:layout_height="22dp"
                 android:id="@+id/mi_amb"
                 android:src="@drawable/ic_mode_amb"
-                android:layout_gravity="center" />
+                android:layout_gravity="center"
+                android:tint="@color/w_text" />
         </FrameLayout>
     </LinearLayout>
     <TextView
@@ -62,7 +64,7 @@
         android:layout_height="wrap_content"
         android:id="@+id/mode_text"
         android:text="Cancelación"
-        android:textColor="#FF8FA8FF"
+        android:textColor="@color/w_acc_anc"
         android:textSize="10sp"
         android:maxLines="1"
         android:ellipsize="end"
