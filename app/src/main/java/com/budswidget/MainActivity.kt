@@ -10,7 +10,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.Gravity
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -19,6 +21,7 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var info: TextView
     private lateinit var themeButton: Button
+    private lateinit var buttonsBox: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,10 +48,28 @@ class MainActivity : Activity() {
         themeButton = button("") { pickTheme() }
         root.addView(themeButton)
         refreshThemeLabel()
+
+        root.addView(section("Porcentajes de batería del widget"))
+        val shown = Config.gauges(this)
+        for ((key, label) in listOf("l" to "Auricular izquierdo", "r" to "Auricular derecho", "c" to "Estuche")) {
+            val cb = CheckBox(this)
+            cb.text = label
+            cb.isChecked = key in shown
+            cb.setOnCheckedChangeListener { _, on -> setGauge(key, on) }
+            root.addView(cb)
+        }
+
+        root.addView(section("Botones del widget: marca los que quieras y ordénalos"))
+        buttonsBox = LinearLayout(this)
+        buttonsBox.orientation = LinearLayout.VERTICAL
+        root.addView(buttonsBox)
+        renderButtons()
+
         root.addView(button("2. Probar: leer batería y modo") { test(null) })
         root.addView(button("Probar: Aislamiento") { test(Protocol.MODE_ANC) })
         root.addView(button("Probar: Apagado") { test(Protocol.MODE_OFF) })
         root.addView(button("Probar: Transparencia") { test(Protocol.MODE_AMBIENT) })
+        root.addView(button("Probar: Adaptativo") { test(Protocol.MODE_ADAPTIVE) })
         root.addView(button("Copiar diagnóstico") { copyLog() })
 
         info = TextView(this)
@@ -110,6 +131,74 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun section(text: String): TextView {
+        val t = TextView(this)
+        t.text = text
+        t.textSize = 16f
+        t.setPadding(0, (16 * resources.displayMetrics.density).toInt(), 0, 0)
+        return t
+    }
+
+    private fun setGauge(key: String, on: Boolean) {
+        val now = Config.gauges(this).toMutableSet()
+        if (on) now.add(key) else now.remove(key)
+        Config.setGauges(this, now)
+        Render.redrawAll(applicationContext)
+    }
+
+    /** Lista de botones: casilla para mostrarlo y flechas para cambiar el orden. */
+    private fun renderButtons() {
+        buttonsBox.removeAllViews()
+        val list = Config.buttons(this)
+        list.forEachIndexed { i, (mode, on) ->
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            val cb = CheckBox(this)
+            cb.text = Config.modeName(mode)
+            cb.isChecked = on
+            cb.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            cb.setOnCheckedChangeListener { _, checked -> setButtonOn(mode, checked) }
+            row.addView(cb)
+            row.addView(arrow("▲", i > 0) { moveButton(i, -1) })
+            row.addView(arrow("▼", i < list.size - 1) { moveButton(i, 1) })
+            buttonsBox.addView(row)
+        }
+    }
+
+    private fun arrow(label: String, enabled: Boolean, onClick: () -> Unit): Button {
+        val b = Button(this)
+        b.text = label
+        b.minWidth = 0
+        b.minimumWidth = 0
+        b.isEnabled = enabled
+        b.setOnClickListener { onClick() }
+        return b
+    }
+
+    private fun setButtonOn(mode: Int, on: Boolean) {
+        val list = Config.buttons(this)
+        val next = list.map { if (it.first == mode) mode to on else it }
+        if (next.none { it.second }) {
+            Toast.makeText(this, "Tiene que quedar al menos un botón", Toast.LENGTH_SHORT).show()
+            buttonsBox.post { renderButtons() }
+            return
+        }
+        Config.setButtons(this, next)
+        Render.redrawAll(applicationContext)
+    }
+
+    private fun moveButton(index: Int, delta: Int) {
+        val list = Config.buttons(this).toMutableList()
+        val to = index + delta
+        if (to !in list.indices) return
+        val item = list.removeAt(index)
+        list.add(to, item)
+        Config.setButtons(this, list)
+        Render.redrawAll(applicationContext)
+        renderButtons()
+    }
+
     private fun refreshThemeLabel() {
         themeButton.text = "Tema del widget: " + Theme.label(Store.theme(this))
     }
@@ -155,7 +244,7 @@ class MainActivity : Activity() {
         sb.append("Izq ").append(p.getInt("l", -1))
             .append("  Der ").append(p.getInt("r", -1))
             .append("  Caja ").append(p.getInt("c", -1)).append('\n')
-        sb.append("Modo (0=off,1=aislamiento,2=transparencia): ").append(p.getInt("mode", -1)).append('\n')
+        sb.append("Modo (0=off,1=aislamiento,2=transparencia,3=adaptativo): ").append(p.getInt("mode", -1)).append('\n')
         sb.append("Último resultado: ").append(p.getString("msg", "") ?: "").append("\n\n")
         sb.append(p.getString("log", "") ?: "")
         info.text = sb.toString()

@@ -20,6 +20,7 @@ abstract class BudsWidgetBase : AppWidgetProvider() {
             ACTION_ANC -> Protocol.MODE_ANC
             ACTION_OFF -> Protocol.MODE_OFF
             ACTION_AMB -> Protocol.MODE_AMBIENT
+            ACTION_ADA -> Protocol.MODE_ADAPTIVE
             else -> null
         }
         val periodic = action == AppWidgetManager.ACTION_APPWIDGET_UPDATE
@@ -52,6 +53,7 @@ abstract class BudsWidgetBase : AppWidgetProvider() {
         const val ACTION_ANC = "com.budswidget.ANC"
         const val ACTION_OFF = "com.budswidget.OFF"
         const val ACTION_AMB = "com.budswidget.AMB"
+        const val ACTION_ADA = "com.budswidget.ADA"
         const val ACTION_REFRESH = "com.budswidget.REFRESH"
     }
 }

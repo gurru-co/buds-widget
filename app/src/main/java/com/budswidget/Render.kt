@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -34,8 +36,28 @@ object Render {
     private val A_ANC = ink(0xFF3556D6, 0xFF8FA8FF)
     private val A_AMB = ink(0xFF0E8F68, 0xFF5BE0B5)
     private val A_OFF = ink(0xFF4A5063, 0xFFD5D8E2)
+    private val A_ADA = ink(0xFF7B3FD1, 0xFFC59BFF)
     private val INK_ON = ink(0xFF101114, 0xFF101114)
     private val INK_ON_OFF = ink(0xFFFFFFFF, 0xFF101114)
+
+    private class ModeUi(val mode: Int, val action: String, val icon: Int, val label: String, val desc: String)
+
+    private val MODES = listOf(
+        ModeUi(Protocol.MODE_ANC, BudsWidgetBase.ACTION_ANC, R.drawable.ic_mode_anc, "Cancelación", "Cancelación activa de ruido"),
+        ModeUi(Protocol.MODE_OFF, BudsWidgetBase.ACTION_OFF, R.drawable.ic_mode_off, "Desactivado", "Desactivado"),
+        ModeUi(Protocol.MODE_AMBIENT, BudsWidgetBase.ACTION_AMB, R.drawable.ic_mode_amb, "Ambiente", "Sonido ambiente"),
+        ModeUi(Protocol.MODE_ADAPTIVE, BudsWidgetBase.ACTION_ADA, R.drawable.ic_mode_ada, "Adaptativo", "Control de ruido adaptativo"),
+    )
+
+    private class GaugeIds(
+        val key: String, val cell: Int, val ring: Int, val pct: Int, val lbl: Int, val st: Int, val ic: Int
+    )
+
+    private val GAUGES = listOf(
+        GaugeIds("l", R.id.g_l, R.id.ring_l, R.id.pct_l, R.id.lbl_l, R.id.st_l, R.id.ic_l),
+        GaugeIds("r", R.id.g_r, R.id.ring_r, R.id.pct_r, R.id.lbl_r, R.id.st_r, R.id.ic_r),
+        GaugeIds("c", R.id.g_c, R.id.ring_c, R.id.pct_c, R.id.lbl_c, R.id.st_c, R.id.ic_c),
+    )
 
     /**
      * Con el tema del sistema se pasan los dos colores y el lanzador elige según el modo actual
@@ -65,6 +87,7 @@ object Render {
         Protocol.MODE_ANC -> A_ANC
         Protocol.MODE_AMBIENT -> A_AMB
         Protocol.MODE_OFF -> A_OFF
+        Protocol.MODE_ADAPTIVE -> A_ADA
         else -> SOFT
     }
 
@@ -77,6 +100,7 @@ object Render {
         }
         Protocol.MODE_AMBIENT -> "Sonido ambiente"
         Protocol.MODE_OFF -> "Desactivado"
+        Protocol.MODE_ADAPTIVE -> if (size == Size.FULL) "Control de ruido adaptativo" else "Adaptativo"
         else -> "Toca para leer"
     }
 
@@ -111,20 +135,71 @@ object Render {
         )
     }
 
-    /** bgOn/inkOn = cómo se ve el botón cuando es el modo activo; si no, el fondo "apagado" del tema. */
-    private fun modeButton(
-        v: RemoteViews, theme: Int, pills: Boolean, btn: Int, ico: Int, txt: Int,
-        on: Boolean, bgOn: Int, inkOn: Ink
-    ) {
+    /** Diámetro y separación de los botones redondos según el tamaño y cuántos hay. */
+    private fun circleDiameter(size: Size, n: Int): Int = when (size) {
+        Size.MINI -> if (n >= 4) 32 else 40
+        else -> if (n >= 4) 30 else 34
+    }
+
+    private fun circleGap(size: Size, n: Int): Int = when (size) {
+        Size.MINI -> if (n >= 4) 5 else 10
+        Size.STRIP -> if (n >= 4) 4 else 6
+        else -> if (n >= 4) 3 else 8
+    }
+
+    /** Un botón de modo (píldora en el 4×2, círculo en el resto); se añade a btn_box en el orden elegido. */
+    private fun buttonView(
+        ctx: Context, size: Size, theme: Int, m: ModeUi, index: Int, n: Int, active: Boolean
+    ): RemoteViews {
+        val pills = size == Size.FULL
+        val c = RemoteViews(ctx.packageName, if (pills) R.layout.btn_pill else R.layout.btn_circle)
         val bgOff = if (pills) {
             pickBg(theme, R.drawable.pill_off, R.drawable.pill_off_light, R.drawable.pill_off_dark)
         } else {
             pickBg(theme, R.drawable.circle_off, R.drawable.circle_off_light, R.drawable.circle_off_dark)
         }
-        val ink = if (on) inkOn else TEXT
-        v.setInt(btn, "setBackgroundResource", if (on) bgOn else bgOff)
-        v.tint(ico, "setColorFilter", theme, ink)
-        if (pills) v.tint(txt, "setTextColor", theme, ink)
+        val bgOn = when (m.mode) {
+            Protocol.MODE_ANC -> if (pills) R.drawable.pill_anc else R.drawable.circle_anc
+            Protocol.MODE_AMBIENT -> if (pills) R.drawable.pill_amb else R.drawable.circle_amb
+            Protocol.MODE_ADAPTIVE -> if (pills) R.drawable.pill_ada else R.drawable.circle_ada
+            else -> if (pills) {
+                pickBg(theme, R.drawable.pill_none, R.drawable.pill_none_light, R.drawable.pill_none_dark)
+            } else {
+                pickBg(theme, R.drawable.circle_none, R.drawable.circle_none_light, R.drawable.circle_none_dark)
+            }
+        }
+        val ink = when {
+            !active -> TEXT
+            m.mode == Protocol.MODE_OFF -> INK_ON_OFF
+            else -> INK_ON
+        }
+        c.setInt(R.id.m_btn, "setBackgroundResource", if (active) bgOn else bgOff)
+        c.setImageViewResource(R.id.mi_btn, m.icon)
+        c.tint(R.id.mi_btn, "setColorFilter", theme, ink)
+        c.setContentDescription(R.id.m_btn, m.desc)
+        c.setOnClickPendingIntent(R.id.m_btn, pi(ctx, size, m.action))
+
+        val dip = TypedValue.COMPLEX_UNIT_DIP
+        if (pills) {
+            c.setTextViewText(R.id.mt_btn, m.label)
+            c.tint(R.id.mt_btn, "setTextColor", theme, ink)
+            if (n >= 4) {
+                // Con cuatro píldoras, texto e icono algo más pequeños para que quepan.
+                c.setTextViewTextSize(R.id.mt_btn, TypedValue.COMPLEX_UNIT_SP, 9.5f)
+                c.setViewLayoutWidth(R.id.mi_btn, 14f, dip)
+                c.setViewLayoutHeight(R.id.mi_btn, 14f, dip)
+                c.setViewLayoutMargin(R.id.mt_btn, RemoteViews.MARGIN_START, 3f, dip)
+            }
+            if (index > 0) c.setViewLayoutMargin(R.id.m_btn, RemoteViews.MARGIN_START, 6f, dip)
+        } else {
+            val d = circleDiameter(size, n).toFloat()
+            c.setViewLayoutWidth(R.id.m_btn, d, dip)
+            c.setViewLayoutHeight(R.id.m_btn, d, dip)
+            c.setViewLayoutWidth(R.id.mi_btn, d * 0.58f, dip)
+            c.setViewLayoutHeight(R.id.mi_btn, d * 0.58f, dip)
+            if (index > 0) c.setViewLayoutMargin(R.id.m_btn, RemoteViews.MARGIN_START, circleGap(size, n).toFloat(), dip)
+        }
+        return c
     }
 
     fun build(ctx: Context, size: Size): RemoteViews {
@@ -156,51 +231,51 @@ object Render {
         }
         v.tint(R.id.title, "setTextColor", theme, TEXT)
 
+        // Porcentajes de batería: solo los que se han elegido en la app.
         if (size != Size.MINI) {
-            gauge(v, R.id.ring_l, R.id.pct_l, l, 0)
-            gauge(v, R.id.ring_r, R.id.pct_r, r, 0)
-            gauge(v, R.id.ring_c, R.id.pct_c, c, 1)
-            for (id in intArrayOf(R.id.pct_l, R.id.pct_r, R.id.pct_c)) v.tint(id, "setTextColor", theme, TEXT)
+            val shown = Config.gauges(ctx)
             val lbl = if (size == Size.FULL) LABEL else MUTED
-            for (id in intArrayOf(R.id.lbl_l, R.id.lbl_r, R.id.lbl_c)) v.tint(id, "setTextColor", theme, lbl)
+            for (g in GAUGES) {
+                val show = g.key in shown
+                v.setViewVisibility(g.cell, if (show) View.VISIBLE else View.GONE)
+                if (!show) continue
+                when (g.key) {
+                    "l" -> gauge(v, g.ring, g.pct, l, 0)
+                    "r" -> gauge(v, g.ring, g.pct, r, 0)
+                    else -> gauge(v, g.ring, g.pct, c, 1)
+                }
+                v.tint(g.pct, "setTextColor", theme, TEXT)
+                v.tint(g.lbl, "setTextColor", theme, lbl)
+                if (size == Size.FULL) {
+                    val state = when {
+                        pl < 0 -> ""
+                        g.key == "l" -> budState(pl shr 4)
+                        g.key == "r" -> budState(pl and 0x0F)
+                        else -> caseState(pl)
+                    }
+                    v.setTextViewText(g.st, state)
+                    v.tint(g.st, "setTextColor", theme, MUTED)
+                    v.tint(g.ic, "setColorFilter", theme, TEXT)
+                }
+            }
         }
 
         if (size == Size.FULL) {
-            v.setTextViewText(R.id.st_l, if (pl >= 0) budState(pl shr 4) else "")
-            v.setTextViewText(R.id.st_r, if (pl >= 0) budState(pl and 0x0F) else "")
-            v.setTextViewText(R.id.st_c, caseState(pl))
             v.setTextViewText(
                 R.id.status,
                 if (ts > 0L) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ts)) else ""
             )
-            for (id in intArrayOf(R.id.st_l, R.id.st_r, R.id.st_c)) v.tint(id, "setTextColor", theme, MUTED)
-            for (id in intArrayOf(R.id.ic_l, R.id.ic_r, R.id.ic_c)) v.tint(id, "setColorFilter", theme, TEXT)
             v.tint(R.id.status, "setTextColor", theme, SOFT)
             v.tint(R.id.btn_refresh, "setColorFilter", theme, SOFT)
         }
 
-        val pills = size == Size.FULL
-        val offOn = if (pills) {
-            pickBg(theme, R.drawable.pill_none, R.drawable.pill_none_light, R.drawable.pill_none_dark)
-        } else {
-            pickBg(theme, R.drawable.circle_none, R.drawable.circle_none_light, R.drawable.circle_none_dark)
+        // Botones de modo: los elegidos, en el orden elegido.
+        val shownModes = Config.buttons(ctx).filter { it.second }.map { it.first }
+        v.removeAllViews(R.id.btn_box)
+        shownModes.forEachIndexed { i, m ->
+            val ui = MODES.first { it.mode == m }
+            v.addView(R.id.btn_box, buttonView(ctx, size, theme, ui, i, shownModes.size, m == mode))
         }
-        modeButton(
-            v, theme, pills, R.id.m_anc, R.id.mi_anc, R.id.mt_anc, mode == Protocol.MODE_ANC,
-            if (pills) R.drawable.pill_anc else R.drawable.circle_anc, INK_ON
-        )
-        modeButton(
-            v, theme, pills, R.id.m_off, R.id.mi_off, R.id.mt_off, mode == Protocol.MODE_OFF,
-            offOn, INK_ON_OFF
-        )
-        modeButton(
-            v, theme, pills, R.id.m_amb, R.id.mi_amb, R.id.mt_amb, mode == Protocol.MODE_AMBIENT,
-            if (pills) R.drawable.pill_amb else R.drawable.circle_amb, INK_ON
-        )
-
-        v.setOnClickPendingIntent(R.id.m_anc, pi(ctx, size, BudsWidgetBase.ACTION_ANC))
-        v.setOnClickPendingIntent(R.id.m_off, pi(ctx, size, BudsWidgetBase.ACTION_OFF))
-        v.setOnClickPendingIntent(R.id.m_amb, pi(ctx, size, BudsWidgetBase.ACTION_AMB))
 
         // Tocar la cabecera (o el texto de estado en el 2×1) vuelve a leer.
         val refresh = pi(ctx, size, BudsWidgetBase.ACTION_REFRESH)

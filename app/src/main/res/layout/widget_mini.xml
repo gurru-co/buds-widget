@@ -12,50 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center">
-        <FrameLayout
-            android:id="@+id/m_anc"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="0dp"
-            android:contentDescription="Cancelación activa de ruido"
-            android:background="@drawable/circle_off">
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:id="@+id/mi_anc"
-                android:src="@drawable/ic_mode_anc"
-                android:layout_gravity="center" />
-        </FrameLayout>
-        <FrameLayout
-            android:id="@+id/m_off"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="10dp"
-            android:contentDescription="Desactivado"
-            android:background="@drawable/circle_off">
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:id="@+id/mi_off"
-                android:src="@drawable/ic_mode_off"
-                android:layout_gravity="center" />
-        </FrameLayout>
-        <FrameLayout
-            android:id="@+id/m_amb"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="10dp"
-            android:contentDescription="Sonido ambiente"
-            android:background="@drawable/circle_off">
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:id="@+id/mi_amb"
-                android:src="@drawable/ic_mode_amb"
-                android:layout_gravity="center" />
-        </FrameLayout>
-    </LinearLayout>
+        android:id="@+id/btn_box"
+        android:gravity="center" />
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

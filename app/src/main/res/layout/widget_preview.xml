@@ -74,6 +74,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:orientation="horizontal"
+            android:id="@+id/g_l"
             android:layout_weight="1"
             android:gravity="center_vertical">
             <FrameLayout
@@ -139,6 +140,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:orientation="horizontal"
+            android:id="@+id/g_r"
             android:layout_weight="1"
             android:gravity="center_vertical">
             <FrameLayout
@@ -204,6 +206,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:orientation="horizontal"
+            android:id="@+id/g_c"
             android:layout_weight="1"
             android:gravity="center_vertical">
             <FrameLayout
@@ -269,7 +272,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:id="@+id/btn_box">
         <LinearLayout
             android:id="@+id/m_anc"
             android:layout_width="0dp"

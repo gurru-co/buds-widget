@@ -48,6 +48,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:id="@+id/g_l"
             android:layout_weight="1"
             android:gravity="center_horizontal">
             <FrameLayout
@@ -88,6 +89,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:id="@+id/g_r"
             android:layout_weight="1"
             android:gravity="center_horizontal">
             <FrameLayout
@@ -128,6 +130,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:id="@+id/g_c"
             android:layout_weight="1"
             android:gravity="center_horizontal">
             <FrameLayout
@@ -169,6 +172,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
+        android:id="@+id/btn_box"
         android:gravity="center">
         <FrameLayout
             android:id="@+id/m_anc"

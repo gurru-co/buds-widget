@@ -205,7 +205,7 @@ object BudsClient {
                 if (!st.ncSeen && !st.gotExt && !st.ncAck) return "Sin confirmación del cambio"
                 // Si piden aislamiento y no están los dos puestos, los Buds lo rechazan
                 // (ajuste "Controles de ruido con un auricular" desactivado).
-                val refusal = if (want == Protocol.MODE_ANC && st.placement >= 0 &&
+                val refusal = if ((want == Protocol.MODE_ANC || want == Protocol.MODE_ADAPTIVE) && st.placement >= 0 &&
                     ((st.placement shr 4) != 1 || (st.placement and 0x0F) != 1)
                 ) "Ponte los dos Buds" else "Los Buds no aceptaron el cambio"
                 if (st.ncAck && !st.ncSeen && !st.gotExt) {

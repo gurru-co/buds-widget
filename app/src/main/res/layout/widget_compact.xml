@@ -48,6 +48,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:id="@+id/g_l"
             android:layout_weight="1"
             android:gravity="center_horizontal">
             <FrameLayout
@@ -87,6 +88,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:id="@+id/g_r"
             android:layout_weight="1"
             android:gravity="center_horizontal">
             <FrameLayout
@@ -126,6 +128,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:id="@+id/g_c"
             android:layout_weight="1"
             android:gravity="center_horizontal">
             <FrameLayout
@@ -166,48 +169,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center">
-        <FrameLayout
-            android:id="@+id/m_anc"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginStart="0dp"
-            android:contentDescription="Cancelación activa de ruido"
-            android:background="@drawable/circle_off">
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:id="@+id/mi_anc"
-                android:src="@drawable/ic_mode_anc"
-                android:layout_gravity="center" />
-        </FrameLayout>
-        <FrameLayout
-            android:id="@+id/m_off"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginStart="8dp"
-            android:contentDescription="Desactivado"
-            android:background="@drawable/circle_off">
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:id="@+id/mi_off"
-                android:src="@drawable/ic_mode_off"
-                android:layout_gravity="center" />
-        </FrameLayout>
-        <FrameLayout
-            android:id="@+id/m_amb"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginStart="8dp"
-            android:contentDescription="Sonido ambiente"
-            android:background="@drawable/circle_off">
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:id="@+id/mi_amb"
-                android:src="@drawable/ic_mode_amb"
-                android:layout_gravity="center" />
-        </FrameLayout>
-    </LinearLayout>
+        android:id="@+id/btn_box"
+        android:gravity="center" />
 </LinearLayout>

@@ -25,6 +25,7 @@ object Protocol {
     const val MODE_OFF = 0
     const val MODE_ANC = 1
     const val MODE_AMBIENT = 2
+    const val MODE_ADAPTIVE = 3
 
     fun crc16(data: ByteArray): Int {
         var crc = 0
