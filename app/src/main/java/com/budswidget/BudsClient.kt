@@ -5,10 +5,13 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Conexión corta a los Buds: conecta, lee batería y modo, opcionalmente cambia el modo y cierra. */
 object BudsClient {
@@ -65,14 +68,25 @@ object BudsClient {
         val cands = candidates(ctx, adapter)
         if (cands.isEmpty()) return "No hay Buds emparejados"
 
+        // Solo probamos los Buds que el móvil tiene conectados ahora mismo (audio).
+        val connected = connectedAddresses(ctx, adapter)
+        log.append("conectados (audio): ").append(connected?.joinToString() ?: "?").append('\n')
+        val live = if (connected == null) cands else cands.filter { it.address in connected }
+        if (live.isEmpty()) return "Los Buds no están conectados al móvil"
+
         var found: BluetoothSocket? = null
-        for (d in cands) {
-            log.append("probando ").append(d.name).append(' ').append(d.address).append('\n')
-            val s = openSocket(d, log, if (cands.size > 1) 3500L else 6000L)
-            if (s != null) {
-                found = s
-                Store.prefs(ctx).edit().putString("good", d.address).apply()
-                break
+        outer@ for (d in live) {
+            for (attempt in 0..1) {
+                log.append("probando ").append(d.name).append(' ').append(d.address)
+                    .append(" intento ").append(attempt + 1).append('\n')
+                val timeout = if (live.size > 1) 3000L else if (attempt == 0) 5000L else 3000L
+                val s = openSocket(d, log, timeout, attempt == 1)
+                if (s != null) {
+                    found = s
+                    Store.prefs(ctx).edit().putString("good", d.address).apply()
+                    break@outer
+                }
+                Thread.sleep(400)
             }
         }
         val socket = found ?: return "Sin conexión con los Buds"
@@ -192,12 +206,43 @@ object BudsClient {
                 if (d.uuids?.any { it.uuid == Protocol.SPP_UUID } == true) add(d)
             }
         }
-        return out.take(2)
+        return out.take(3)
+    }
+
+    /** Direcciones de los dispositivos de audio (A2DP) conectados ahora; null si no se pudo saber. */
+    @SuppressLint("MissingPermission")
+    private fun connectedAddresses(ctx: Context, a: BluetoothAdapter): Set<String>? {
+        val latch = CountDownLatch(1)
+        var result: Set<String>? = null
+        var proxy: BluetoothProfile? = null
+        val listener = object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, p: BluetoothProfile) {
+                proxy = p
+                result = p.connectedDevices.map { it.address }.toSet()
+                latch.countDown()
+            }
+
+            override fun onServiceDisconnected(profile: Int) {
+            }
+        }
+        if (!a.getProfileProxy(ctx, listener, BluetoothProfile.A2DP)) return null
+        latch.await(1500, TimeUnit.MILLISECONDS)
+        val r = result
+        val pr = proxy
+        if (pr != null) {
+            try {
+                a.closeProfileProxy(BluetoothProfile.A2DP, pr)
+            } catch (e: Exception) {
+                // nada que hacer
+            }
+        }
+        return r
     }
 
     @SuppressLint("MissingPermission")
-    private fun openSocket(dev: BluetoothDevice, log: StringBuilder, timeoutMs: Long): BluetoothSocket? {
-        val s = dev.createRfcommSocketToServiceRecord(Protocol.SPP_UUID)
+    private fun openSocket(dev: BluetoothDevice, log: StringBuilder, timeoutMs: Long, insecure: Boolean): BluetoothSocket? {
+        val s = if (insecure) dev.createInsecureRfcommSocketToServiceRecord(Protocol.SPP_UUID)
+        else dev.createRfcommSocketToServiceRecord(Protocol.SPP_UUID)
         var failure: Exception? = null
         val t = Thread {
             try {
