@@ -201,13 +201,22 @@ object BudsClient {
                 send(Protocol.ID_NC, byteArrayOf(want.toByte()))
                 pump(2500) { st.ncSeen || st.gotExt || st.ncAck }
                 if (!st.ncSeen && !st.gotExt && !st.ncAck) return "Sin confirmación del cambio"
+                // Si piden aislamiento y no están los dos puestos, los Buds lo rechazan
+                // (ajuste "Controles de ruido con un auricular" desactivado).
+                val refusal = if (want == Protocol.MODE_ANC && st.placement >= 0 &&
+                    ((st.placement shr 4) != 1 || (st.placement and 0x0F) != 1)
+                ) "Ponte los dos Buds" else "Los Buds no aceptaron el cambio"
                 if (st.ncAck && !st.ncSeen && !st.gotExt) {
                     log.append("ack valor=").append(st.ackValue).append('\n')
-                    // No sabemos seguro qué significa el valor del ack en los Buds3 Pro:
-                    // si no coincide con lo pedido, lo comprobamos reconectando.
-                    if (st.ackValue == want) st.mode = want else st.needVerify = true
+                    // El valor del ack es el modo en el que quedan los Buds.
+                    if (st.ackValue in 0..3) {
+                        st.mode = st.ackValue
+                        if (st.mode != want) return refusal
+                    } else {
+                        st.needVerify = true
+                    }
                 } else if (st.mode != want) {
-                    return "Los Buds no aceptaron el cambio"
+                    return refusal
                 }
             } else if (!st.gotStatus) {
                 return "Los Buds no enviaron estado"
