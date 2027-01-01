@@ -63,7 +63,6 @@ object BudsClient {
         if (adapter == null || !adapter.isEnabled) return "Bluetooth apagado"
         val dev = pickDevice(ctx, adapter) ?: return "No hay Buds emparejados"
         log.append("device ").append(dev.name).append(' ').append(dev.address).append('\n')
-        adapter.cancelDiscovery()
 
         val socket = openSocket(dev, log) ?: return "Sin conexión con los Buds"
         try {
