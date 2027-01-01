@@ -29,5 +29,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --cleanup-tag -y --repo "${{ github.repository }}" || true
-          gh release create latest app/build/outputs/apk/debug/app-debug.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "APK más reciente" --notes "Descarga app-debug.apk e instálalo en el móvil."
+          # GitHub a veces devuelve un 500 al crear la release: reintentamos.
+          for intento in 1 2 3 4; do
+            gh release delete latest --cleanup-tag -y --repo "${{ github.repository }}" || true
+            sleep 5
+            if gh release create latest app/build/outputs/apk/debug/app-debug.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "APK más reciente" --notes "Descarga app-debug.apk e instálalo en el móvil."; then
+              exit 0
+            fi
+            echo "Intento $intento fallido, reintentando…"
+            sleep 10
+          done
+          exit 1
