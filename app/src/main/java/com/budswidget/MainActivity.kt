@@ -34,7 +34,8 @@ class MainActivity : Activity() {
         val help = TextView(this)
         help.text = "1) Da permiso de Bluetooth.\n" +
             "2) Prueba que lee los Buds. Para CAMBIAR el modo de ruido tienen que estar puestos (fuera de la caja).\n" +
-            "3) Añade el widget desde la pantalla de inicio: mantén pulsado > Widgets > Buds3 Pro Widget."
+            "3) Añade el widget desde la pantalla de inicio: mantén pulsado > Widgets > Buds3 Pro Widget. " +
+            "Hay cuatro tamaños: Completo (4×2), Compacto (2×2), Barra (4×1) y Modos (2×1)."
         help.setPadding(0, pad / 2, 0, pad / 2)
         root.addView(help)
 
@@ -114,7 +115,7 @@ class MainActivity : Activity() {
         val app = applicationContext
         Thread {
             val err = BudsClient.run(app, mode)
-            BudsWidget.redraw(app)
+            Render.redrawAll(app)
             runOnUiThread {
                 showInfo()
                 if (err.isNotEmpty()) Toast.makeText(this, err, Toast.LENGTH_LONG).show()

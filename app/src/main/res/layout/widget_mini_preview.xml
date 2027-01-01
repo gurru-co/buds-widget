@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:id="@+id/root"
+    android:background="@drawable/widget_bg"
+    android:padding="8dp"
+    android:gravity="center">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center">
+        <FrameLayout
+            android:id="@+id/m_anc"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="0dp"
+            android:contentDescription="Cancelación activa de ruido"
+            android:background="@drawable/circle_anc">
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:id="@+id/mi_anc"
+                android:src="@drawable/ic_mode_anc"
+                android:layout_gravity="center"
+                android:tint="#FF101114" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/m_off"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="10dp"
+            android:contentDescription="Desactivado"
+            android:background="@drawable/circle_off">
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:id="@+id/mi_off"
+                android:src="@drawable/ic_mode_off"
+                android:layout_gravity="center" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/m_amb"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="10dp"
+            android:contentDescription="Sonido ambiente"
+            android:background="@drawable/circle_off">
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:id="@+id/mi_amb"
+                android:src="@drawable/ic_mode_amb"
+                android:layout_gravity="center" />
+        </FrameLayout>
+    </LinearLayout>
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:id="@+id/mode_text"
+        android:text="Cancelación"
+        android:textColor="#FF8FA8FF"
+        android:textSize="10sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:textStyle="bold"
+        android:layout_marginTop="5dp"
+        android:gravity="center" />
+</LinearLayout>

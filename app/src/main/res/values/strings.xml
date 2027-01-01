@@ -2,4 +2,12 @@
 <resources>
     <string name="app_name">Buds3 Pro Widget</string>
     <string name="widget_desc">Ruido y batería de los Galaxy Buds3 Pro</string>
+    <string name="w_full">Buds3 Pro · Completo</string>
+    <string name="w_small">Buds3 Pro · Compacto</string>
+    <string name="w_strip">Buds3 Pro · Barra</string>
+    <string name="w_mini">Buds3 Pro · Modos</string>
+    <string name="d_full">4×2. Anillos de batería, estado de cada pieza y los tres modos de ruido.</string>
+    <string name="d_small">2×2. Batería de auriculares y estuche con botones de modo.</string>
+    <string name="d_strip">4×1. Baterías y modos de ruido en una sola fila.</string>
+    <string name="d_mini">2×1. Solo los tres modos de ruido.</string>
 </resources>

@@ -64,6 +64,7 @@ object BudsClient {
                     st.r = st2.r
                     st.c = st2.c
                     st.mode = st2.mode
+                    if (st2.placement >= 0) st.placement = st2.placement
                     st.gotStatus = true
                 }
                 err = if (e2.isNotEmpty()) "No pude verificar el cambio"
@@ -76,6 +77,7 @@ object BudsClient {
                 p.putLong("ts", System.currentTimeMillis())
             }
             if (st.mode >= 0) p.putInt("mode", st.mode)
+            if (st.placement >= 0) p.putInt("pl", st.placement)
             p.putString("msg", err)
             p.putString("log", log.toString().takeLast(6000))
             p.apply()
