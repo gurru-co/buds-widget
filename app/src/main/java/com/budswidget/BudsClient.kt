@@ -62,10 +62,20 @@ object BudsClient {
         }
         val adapter = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
         if (adapter == null || !adapter.isEnabled) return "Bluetooth apagado"
-        val dev = pickDevice(ctx, adapter) ?: return "No hay Buds emparejados"
-        log.append("device ").append(dev.name).append(' ').append(dev.address).append('\n')
+        val cands = candidates(ctx, adapter)
+        if (cands.isEmpty()) return "No hay Buds emparejados"
 
-        val socket = openSocket(dev, log) ?: return "Sin conexión con los Buds"
+        var found: BluetoothSocket? = null
+        for (d in cands) {
+            log.append("probando ").append(d.name).append(' ').append(d.address).append('\n')
+            val s = openSocket(d, log, if (cands.size > 1) 3500L else 6000L)
+            if (s != null) {
+                found = s
+                Store.prefs(ctx).edit().putString("good", d.address).apply()
+                break
+            }
+        }
+        val socket = found ?: return "Sin conexión con los Buds"
         try {
             val input = socket.inputStream
             val output = socket.outputStream
@@ -160,20 +170,33 @@ object BudsClient {
     }
 
     @SuppressLint("MissingPermission")
-    private fun pickDevice(ctx: Context, a: BluetoothAdapter): BluetoothDevice? {
-        val bonded: List<BluetoothDevice> = a.bondedDevices?.toList() ?: return null
-        val saved = Store.prefs(ctx).getString("addr", null)
-        if (saved != null) {
-            val d = bonded.firstOrNull { it.address == saved }
-            if (d != null) return d
+    private fun candidates(ctx: Context, a: BluetoothAdapter): List<BluetoothDevice> {
+        val bonded: List<BluetoothDevice> = a.bondedDevices?.toList() ?: return emptyList()
+        val prefs = Store.prefs(ctx)
+        val out = ArrayList<BluetoothDevice>()
+
+        fun add(d: BluetoothDevice?) {
+            if (d != null && out.none { it.address == d.address }) out.add(d)
         }
-        val byName = bonded.firstOrNull { (it.name ?: "").replace(" ", "").contains("Buds3Pro", true) }
-        if (byName != null) return byName
-        return bonded.firstOrNull { d -> d.uuids?.any { it.uuid == Protocol.SPP_UUID } == true }
+
+        // 1) el último que funcionó, 2) el elegido a mano, 3) los que se llaman Buds3 Pro
+        val good = prefs.getString("good", null)
+        val saved = prefs.getString("addr", null)
+        if (good != null) add(bonded.firstOrNull { it.address == good })
+        if (saved != null) add(bonded.firstOrNull { it.address == saved })
+        for (d in bonded) {
+            if ((d.name ?: "").replace(" ", "").contains("Buds3Pro", true)) add(d)
+        }
+        if (out.isEmpty()) {
+            for (d in bonded) {
+                if (d.uuids?.any { it.uuid == Protocol.SPP_UUID } == true) add(d)
+            }
+        }
+        return out.take(2)
     }
 
     @SuppressLint("MissingPermission")
-    private fun openSocket(dev: BluetoothDevice, log: StringBuilder): BluetoothSocket? {
+    private fun openSocket(dev: BluetoothDevice, log: StringBuilder, timeoutMs: Long): BluetoothSocket? {
         val s = dev.createRfcommSocketToServiceRecord(Protocol.SPP_UUID)
         var failure: Exception? = null
         val t = Thread {
@@ -184,7 +207,7 @@ object BudsClient {
             }
         }
         t.start()
-        t.join(6000)
+        t.join(timeoutMs)
         if (s.isConnected) return s
         val f = failure
         if (f != null) log.append("connect error: ").append(f.toString()).append('\n')

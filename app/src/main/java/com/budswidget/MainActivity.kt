@@ -91,11 +91,15 @@ class MainActivity : Activity() {
             Toast.makeText(this, "No hay dispositivos emparejados", Toast.LENGTH_SHORT).show()
             return
         }
-        val names = devices.map { (it.name ?: "?") + "  " + it.address }.toTypedArray()
+        val names = (listOf("Automático (recomendado)") +
+            devices.map { (it.name ?: "?") + "  " + it.address }).toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Elige tus Buds3 Pro")
             .setItems(names) { _, i ->
-                Store.prefs(this).edit().putString("addr", devices[i].address).apply()
+                val e = Store.prefs(this).edit()
+                if (i == 0) e.remove("addr") else e.putString("addr", devices[i - 1].address)
+                e.remove("good")
+                e.apply()
                 showInfo()
             }
             .show()
@@ -122,7 +126,8 @@ class MainActivity : Activity() {
         val p = Store.prefs(this)
         val sb = StringBuilder()
         sb.append("Permiso: ").append(if (hasPermission()) "sí" else "NO").append('\n')
-        sb.append("Auriculares: ").append(p.getString("addr", "automático")).append('\n')
+        sb.append("Elegidos: ").append(p.getString("addr", "automático"))
+            .append("  Último que funcionó: ").append(p.getString("good", "ninguno")).append('\n')
         sb.append("Izq ").append(p.getInt("l", -1))
             .append("  Der ").append(p.getInt("r", -1))
             .append("  Caja ").append(p.getInt("c", -1)).append('\n')
