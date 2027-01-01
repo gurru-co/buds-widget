@@ -277,7 +277,7 @@
         <LinearLayout
             android:id="@+id/m_anc"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginStart="0dp"
             android:gravity="center"
@@ -285,8 +285,8 @@
             android:contentDescription="Cancelación activa de ruido"
             android:background="@drawable/pill_anc">
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:id="@+id/mi_anc"
                 android:src="@drawable/ic_mode_anc"
                 android:tint="#FF101114" />
@@ -296,7 +296,7 @@
                 android:id="@+id/mt_anc"
                 android:text="Cancelación"
                 android:textColor="#FF101114"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
@@ -306,7 +306,7 @@
         <LinearLayout
             android:id="@+id/m_off"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
@@ -314,8 +314,8 @@
             android:contentDescription="Desactivado"
             android:background="@drawable/pill_off">
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:id="@+id/mi_off"
                 android:src="@drawable/ic_mode_off"
                 android:tint="@color/w_text" />
@@ -325,7 +325,7 @@
                 android:id="@+id/mt_off"
                 android:text="Desactivado"
                 android:textColor="@color/w_text"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
@@ -335,7 +335,7 @@
         <LinearLayout
             android:id="@+id/m_amb"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
@@ -343,8 +343,8 @@
             android:contentDescription="Sonido ambiente"
             android:background="@drawable/pill_off">
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:id="@+id/mi_amb"
                 android:src="@drawable/ic_mode_amb"
                 android:tint="@color/w_text" />
@@ -354,7 +354,7 @@
                 android:id="@+id/mt_amb"
                 android:text="Ambiente"
                 android:textColor="@color/w_text"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:includeFontPadding="false"

@@ -137,14 +137,15 @@ object Render {
 
     /** Diámetro y separación de los botones redondos según el tamaño y cuántos hay. */
     private fun circleDiameter(size: Size, n: Int): Int = when (size) {
-        Size.MINI -> if (n >= 4) 32 else 40
-        else -> if (n >= 4) 30 else 34
+        Size.MINI -> if (n >= 4) 34 else 44
+        Size.STRIP -> if (n >= 4) 34 else 40
+        else -> if (n >= 4) 32 else 40
     }
 
     private fun circleGap(size: Size, n: Int): Int = when (size) {
-        Size.MINI -> if (n >= 4) 5 else 10
-        Size.STRIP -> if (n >= 4) 4 else 6
-        else -> if (n >= 4) 3 else 8
+        Size.MINI -> if (n >= 4) 5 else 6
+        Size.STRIP -> if (n >= 4) 4 else 5
+        else -> if (n >= 4) 3 else 6
     }
 
     /** Un botón de modo (píldora en el 4×2, círculo en el resto); se añade a btn_box en el orden elegido. */
@@ -184,19 +185,18 @@ object Render {
             c.setTextViewText(R.id.mt_btn, m.label)
             c.tint(R.id.mt_btn, "setTextColor", theme, ink)
             if (n >= 4) {
-                // Con cuatro píldoras, texto e icono algo más pequeños para que quepan.
-                c.setTextViewTextSize(R.id.mt_btn, TypedValue.COMPLEX_UNIT_SP, 9.5f)
-                c.setViewLayoutWidth(R.id.mi_btn, 14f, dip)
-                c.setViewLayoutHeight(R.id.mi_btn, 14f, dip)
-                c.setViewLayoutMargin(R.id.mt_btn, RemoteViews.MARGIN_START, 3f, dip)
+                // Con cuatro píldoras no cabe el icono: solo texto, un poco más pequeño.
+                c.setViewVisibility(R.id.mi_btn, View.GONE)
+                c.setTextViewTextSize(R.id.mt_btn, TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                c.setViewLayoutMargin(R.id.mt_btn, RemoteViews.MARGIN_START, 0f, dip)
             }
             if (index > 0) c.setViewLayoutMargin(R.id.m_btn, RemoteViews.MARGIN_START, 6f, dip)
         } else {
             val d = circleDiameter(size, n).toFloat()
             c.setViewLayoutWidth(R.id.m_btn, d, dip)
             c.setViewLayoutHeight(R.id.m_btn, d, dip)
-            c.setViewLayoutWidth(R.id.mi_btn, d * 0.58f, dip)
-            c.setViewLayoutHeight(R.id.mi_btn, d * 0.58f, dip)
+            c.setViewLayoutWidth(R.id.mi_btn, d * 0.56f, dip)
+            c.setViewLayoutHeight(R.id.mi_btn, d * 0.56f, dip)
             if (index > 0) c.setViewLayoutMargin(R.id.m_btn, RemoteViews.MARGIN_START, circleGap(size, n).toFloat(), dip)
         }
         return c
