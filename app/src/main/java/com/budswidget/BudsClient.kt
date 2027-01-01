@@ -23,6 +23,7 @@ object BudsClient {
         var gotExt = false
         var ncSeen = false
         var ncAck = false
+        var ackValue = -1
     }
 
     private fun u(b: Byte): Int = b.toInt() and 0xFF
@@ -113,7 +114,13 @@ object BudsClient {
                                         st.ncSeen = true
                                     }
                                 }
-                                Protocol.ID_NC -> st.ncAck = true
+                                Protocol.ID_ACK -> {
+                                    // Confirmación universal: [id del mensaje confirmado, valor]
+                                    if (p.size >= 2 && u(p[0]) == Protocol.ID_NC) {
+                                        st.ncAck = true
+                                        st.ackValue = u(p[1])
+                                    }
+                                }
                             }
                         }
                     } else {
@@ -133,7 +140,10 @@ object BudsClient {
                 st.ncAck = false
                 send(Protocol.ID_NC, byteArrayOf(want.toByte()))
                 pump(2500) { st.ncSeen || st.gotExt || st.ncAck }
-                if (st.ncAck && !st.ncSeen && !st.gotExt) st.mode = want
+                if (st.ncAck && !st.ncSeen && !st.gotExt) {
+                    log.append("ack valor=").append(st.ackValue).append('\n')
+                    st.mode = want
+                }
                 if (!st.ncSeen && !st.gotExt && !st.ncAck) return "Sin confirmación del cambio"
                 if (st.mode != want) return "Los Buds no aceptaron el cambio"
             } else if (!st.gotStatus) {
